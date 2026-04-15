@@ -1,0 +1,276 @@
+Questões Práticas
+
+Criação de um Trigger BEFORE
+Crie um trigger que valide, antes de inserir um pedido na tabela pedidos, se a
+quantidade solicitada de um produto é menor ou igual ao estoque disponível.
+
+DELIMITER $$
+
+CREATE TRIGGER before_insert_pedido
+BEFORE INSERT ON pedido_produto
+FOR EACH ROW
+BEGIN
+    DECLARE estoque_atual INT;
+
+    SELECT quantidade_estoque INTO estoque_atual
+    FROM produtos
+    WHERE id = NEW.id_produto;
+
+    IF NEW.quantidade > estoque_atual THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Quantidade solicitada maior que o estoque disponível';
+    END IF;
+END$$
+
+DELIMITER ;
+
+Criação de um Trigger AFTER
+Desenvolva um trigger que atualize o estoque na tabela produtos sempre que um
+novo pedido for registrado na tabela pedido_produto.
+
+DELIMITER $$
+
+CREATE TRIGGER after_insert_pedido
+AFTER INSERT ON pedido_produto
+FOR EACH ROW
+BEGIN
+    UPDATE produtos
+    SET quantidade_estoque = quantidade_estoque - NEW.quantidade
+    WHERE id = NEW.id_produto;
+END$$
+
+DELIMITER ;
+
+Registro de Logs
+Crie um trigger que registre em uma tabela log_acoes toda vez que um registro for
+excluído da tabela clientes. O log deve incluir a data/hora e a identificação do
+cliente excluído.
+
+DELIMITER $$
+
+CREATE TRIGGER after_delete_cliente
+AFTER DELETE ON clientes
+FOR EACH ROW
+BEGIN
+    INSERT INTO log_acoes (acao, data_hora, id_cliente)
+    VALUES ('DELETE', NOW(), OLD.id_cliente);
+END$$
+
+DELIMITER ;
+
+Exclusão de um Trigger
+Exclua o trigger que registra exclusões de clientes na tabela log_acoes.
+
+DROP TRIGGER IF EXISTS after_delete_cliente;
+
+Limpeza Automática com Eventos
+Crie um evento que limpe registros da tabela log_acoes que tenham mais de 60
+dias, executado diariamente às 23h59.
+
+CREATE EVENT limpar_logs_antigos
+ON SCHEDULE EVERY 1 DAY
+STARTS TIMESTAMP(CURRENT_DATE, '23:59:00')
+DO
+DELETE FROM log_acoes
+WHERE data_hora < NOW() - INTERVAL 60 DAY;
+
+Geração Automática de Relatórios
+Configure um evento que gere relatórios mensais de vendas, inserindo informações
+na tabela relatorios todo dia 1º de cada mês, à meia-noite.
+
+CREATE EVENT relatorio_mensal
+ON SCHEDULE EVERY 1 MONTH
+STARTS TIMESTAMP(DATE_FORMAT(NOW(), '%Y-%m-01 00:00:00'))
+DO
+INSERT INTO relatorios (data_relatorio, total_vendas)
+SELECT NOW(), SUM(valor_total)
+FROM pedidos;
+
+Ativação do Agendador de Eventos
+Ative o agendador de eventos no MySQL e verifique se ele está funcionando
+corretamente.
+
+SET GLOBAL event_scheduler = ON;
+verificar
+SHOW VARIABLES LIKE 'event_scheduler';
+
+Modificação de um Trigger Existente
+Altere um trigger existente para incluir a validação de um novo campo antes de
+realizar a inserção.
+
+DROP TRIGGER IF EXISTS before_insert_pedido;
+
+DELIMITER $$
+
+CREATE TRIGGER before_insert_pedido
+BEFORE INSERT ON pedido_produto
+FOR EACH ROW
+BEGIN
+    DECLARE estoque_atual INT;
+
+    SELECT quantidade_estoque INTO estoque_atual
+    FROM produtos
+    WHERE id = NEW.id_produto;
+
+    IF NEW.quantidade > estoque_atual OR NEW.quantidade <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Quantidade inválida';
+    END IF;
+END$$
+
+DELIMITER ;
+
+Teste de Performance de um Trigger
+Execute um teste de performance em um trigger que é acionado frequentemente.
+Proponha melhorias para otimizar sua execução.
+
+INSERT INTO pedido_produto (id_produto, quantidade)
+VALUES (1, 1);
+Melhorias:
+
+Criar índice em produtos.id
+Evitar SELECT dentro do trigger (usar cache/app quando possível)
+Reduzir lógica complexa
+Evitar triggers em operações massivas (usar procedures)
+Monitorar com:
+SHOW PROFILE;
+
+Documentação de um Evento
+Documente detalhadamente um evento que gere relatórios automáticos, explicando
+sua finalidade, comportamento esperado e benefícios para o sistema
+
+Nome: relatorio_mensal
+
+Finalidade:
+Gerar automaticamente um resumo das vendas mensais.
+
+Funcionamento:
+
+Executa todo dia 1º de cada mês à meia-noite
+Calcula o total de vendas da tabela pedidos
+Insere os dados na tabela relatorios
+
+Comportamento esperado:
+
+Nenhuma intervenção manual
+Dados sempre atualizados mensalmente
+Execução automática pelo MySQL Event Scheduler
+
+Benefícios:
+
+Automatização de relatórios
+Redução de erros humanos
+Economia de tempo
+Facilita análise de desempenho do negócio
+
+--------------------------------------//--------------------------------------------
+Questões Teóricas
+
+Conceito de Triggers
+Explique o que são triggers no MySQL e cite pelo menos duas vantagens do seu
+uso.
+
+Triggers são rotinas automáticas executadas pelo MySQL quando ocorre um evento em uma tabela (INSERT, UPDATE ou DELETE).
+
+Vantagens:
+Automatizam regras de negócio no banco
+Garantem integridade dos dados
+Reduzem código na aplicação
+
+Tipos de Triggers
+Qual a diferença entre triggers BEFORE e AFTER? Cite exemplos de situações em
+que cada um seria utilizado.
+
+BEFORE: executa antes da operação
+AFTER: executa depois da operação
+
+Exemplos:
+BEFORE validar dados antes de inserir (ex: verificar estoque)
+AFTER atualizar informações após ação (ex: reduzir estoque após venda)
+
+Vantagens dos Eventos
+Liste três vantagens de usar eventos no MySQL em vez de cron jobs externos.
+
+Automatização interna (sem depender de sistema externo)
+Execução programada diretamente no banco
+Menor risco de falhas por integração externa
+
+Validação com Triggers
+Como um trigger pode ser usado para validar dados antes de uma operação ser
+realizada? Explique com um exemplo teórico.
+
+Triggers podem impedir operações inválidas usando regras.
+
+Exemplo teórico:
+Antes de inserir um pedido, o trigger verifica se a quantidade é maior que o estoque.
+Se for, o banco gera erro e cancela a operação.
+
+Impacto de Triggers na Performance
+Quais são os cuidados a serem tomados ao criar triggers para evitar impactos
+negativos na performance do banco de dados?
+
+Cuidados:
+
+Evitar consultas complexas dentro do trigger
+Não usar loops desnecessários
+Criar índices nas tabelas usadas
+Evitar triggers em operações em massa
+
+Automatização de Tarefas com Eventos
+Explique como eventos podem ser usados para automatizar a manutenção do banco
+de dados. Dê um exemplo prático.
+
+Eventos permitem executar tarefas automaticamente em horários definidos.
+
+Exemplo:
+Limpar registros antigos de log diariamente
+Gerar relatórios mensais de vendas
+
+Ativação do Agendador de Eventos
+Por que o agendador de eventos pode estar desativado por padrão no MySQL?
+Como ativá-lo?
+
+Pode estar desativado por padrão por:
+Segurança
+Economia de recursos
+
+Ativar:
+SET GLOBAL event_scheduler = ON;
+
+Exclusão de Triggers
+Qual é a sintaxe para excluir um trigger no MySQL? O que acontece com os dados
+afetados por triggers excluídos?
+
+DROP TRIGGER nome_do_trigger;
+
+Importante:
+O trigger é removido
+Os dados já existentes não são afetados
+
+Melhores Práticas para Triggers
+Quais são as melhores práticas para a criação de triggers? Explique como elas
+podem beneficiar a manutenção do banco de dados.
+
+Manter lógica simples e clara
+Evitar processamento pesado
+Documentar o trigger
+Testar antes de usar em produção
+Usar apenas quando necessário
+
+Benefícios:
+Facilita manutenção
+Reduz erros
+Melhora organização do sistema
+
+Planejamento de Eventos
+Por que é importante planejar eventos no banco de dados? Cite situações em que
+um evento mal configurado pode gerar problemas
+
+Importante para evitar problemas como:
+
+Execução em horários inadequados (ex: horário de pico)
+Exclusão acidental de dados
+Sobrecarga no servidor
+
+Exemplo de problema:
+Um evento que apaga dados sem filtro pode deletar informações importantes.

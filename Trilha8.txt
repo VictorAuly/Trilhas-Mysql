@@ -1,0 +1,202 @@
+Atividades Práticas
+
+1. Backup Completo de um Banco de Dados
+Realize um backup completo do banco de dados biblioteca e salve-o em um
+arquivo chamado biblioteca_backup.sql.
+
+mysqldump -u root -p biblioteca > biblioteca_backup.sql
+
+2. Backup de Tabelas Específicas
+Crie um backup que contenha apenas as tabelas livros e autores do banco de
+dados biblioteca.
+
+mysqldump -u root -p biblioteca livros autores > backup_livros_autores.sql
+
+3. Backup de Todos os Bancos de Dados
+Utilize o comando apropriado para criar um backup de todos os bancos de dados do
+servidor e salve o arquivo como backup_total.sql.
+
+mysqldump -u root -p --all-databases > backup_total.sql
+
+4. Backup Incremental Usando Logs Binários
+Habilite logs binários no MySQL e explique como usar o arquivo de log para criar um
+backup incremental.
+
+[mysqld]
+log-bin=mysql-bin
+
+5. Restauração de um Banco de Dados
+Restaure o banco de dados biblioteca a partir do arquivo
+biblioteca_backup.sql.
+
+mysql -u root -p biblioteca < biblioteca_backup.sql
+
+6. Restauração de Todos os Bancos de Dados
+Realize a restauração de todos os bancos de dados usando o arquivo
+backup_total.sql.
+
+mysql -u root -p < backup_total.sql
+
+7. Exportação de Dados para CSV
+Exporte os dados da tabela clientes para um arquivo CSV chamado
+clientes.csv, configurando corretamente os separadores, aspas e quebras de
+linha.
+
+SELECT * 
+INTO OUTFILE '/tmp/clientes.csv'
+FIELDS TERMINATED BY ','
+ENCLOSED BY '"'
+LINES TERMINATED BY '\n'
+FROM clientes;
+
+8. Importação de Dados de um Arquivo CSV
+Importe os dados contidos no arquivo clientes.csv para a tabela clientes do
+banco de dados biblioteca.
+
+LOAD DATA INFILE '/tmp/clientes.csv'
+INTO TABLE clientes
+FIELDS TERMINATED BY ','
+ENCLOSED BY '"'
+LINES TERMINATED BY '\n';
+
+9. Automatização de Backups
+Configure um cron job para realizar backups automáticos do banco de dados
+biblioteca diariamente às 2h da manhã, salvando os arquivos em um diretório
+/backups.
+
+crontab -e
+0 2 * * * mysqldump -u root -pSENHA biblioteca > /backups/biblioteca_$(date +\%F).sql
+
+10. Teste de Restauração em Ambiente de Desenvolvimento
+Faça o upload do backup do banco de dados biblioteca para um servidor de
+teste e restaure o banco de dados para verificar a integridade dos dados
+
+CREATE DATABASE biblioteca_teste;
+mysql -u root -p biblioteca_teste < biblioteca_backup.sql
+USE biblioteca_teste;
+SHOW TABLES;
+SELECT * FROM clientes;
+
+--------------------------------------------------//---------------------------------------------------
+
+Atividades Teóricas
+
+Definição de Backup e Restauração
+Explique a importância de realizar backups regulares em um banco de dados. Quais
+riscos estão associados à ausência de backups?
+
+Backups são cópias de segurança dos dados para recuperação futura.
+Restauração é o processo de recuperar esses dados.
+
+Importância:
+Evita perda de dados por falhas, erros humanos ou ataques.
+
+Riscos sem backup:
+Perda total de dados
+Interrupção do sistema
+Prejuízos financeiros
+
+Comando mysqldump
+Descreva o comando mysqldump, incluindo suas principais opções e quando ele
+deve ser utilizado.
+
+É uma ferramenta do MySQL usada para exportar bancos em arquivos .sql.
+
+Principais opções:
+-u usuário
+-p senha
+--all-databases todos os bancos
+--databases bancos específicos
+--tables tabelas específicas
+
+Uso:
+Criar backups
+Migrar banco de dados
+
+Diferença entre Backup Completo e Backup Incremental
+Compare as características de um backup completo com um backup incremental.
+Quais as vantagens e desvantagens de cada um?
+
+Backup Completo:
+Copia todos os dados
+Fácil restauração
+Mais lento e ocupa mais espaço
+
+Backup Incremental:
+Copia apenas alterações desde o último backup
+Mais rápido e leve
+Restauração mais complex
+
+Logs Binários no MySQL
+O que são logs binários no MySQL e como eles podem ser utilizados para realizar
+backups incrementais?
+
+São arquivos que registram todas as alterações no banco (INSERT, UPDATE, DELETE).
+Permitem recriar mudanças após um backup completo
+Base para backups incrementais
+
+Importação de Arquivos CSV
+Explique o comando LOAD DATA INFILE e as configurações necessárias para
+importar corretamente um arquivo CSV para uma tabela.
+
+Comando para importar arquivos CSV para tabelas.
+Separador (FIELDS TERMINATED BY)
+Aspas (ENCLOSED BY)
+Quebra de linha (LINES TERMINATED BY)
+
+Exportação de Dados com SELECT INTO OUTFILE
+Descreva o processo de exportação de dados usando o comando SELECT INTO
+OUTFILE. Quais são as principais opções disponíveis?
+
+Exporta dados de uma tabela para um arquivo.
+
+Opções principais:
+FIELDS TERMINATED BY separador (ex: vírgula)
+ENCLOSED BY aspas
+LINES TERMINATED BY quebra de linha
+
+Boas Práticas de Backup
+Liste pelo menos três boas práticas relacionadas à realização e ao armazenamento
+de backups de bancos de dados.
+
+Fazer backups regularmente
+Armazenar cópias em locais diferentes
+Testar os backups
+Proteger com senha/criptografia
+
+Testes de Restauração
+Por que é importante realizar testes regulares de restauração de backups? O que
+pode ser identificado nesses testes?
+
+Garantem que o backup funciona.
+
+Permite identificar:
+Arquivos corrompidos
+Falhas no processo de backup
+Problemas de compatibilidade
+
+Formatos de Exportação e Integração com Outros Sistemas
+Explique por que o formato CSV é amplamente utilizado para exportação e
+integração de dados entre sistemas.
+
+É muito usado porque:
+
+Simples e leve
+Compatível com vários sistemas
+Fácil de importar/exportar
+
+Automatização de Backups
+Discuta as vantagens de automatizar backups utilizando ferramentas como cron
+jobs. Quais cuidados devem ser tomados para garantir que os backups
+automatizados sejam eficazes?
+
+Vantagens:
+Evita esquecimentos
+Garante regularidade
+Economiza tempo
+
+Cuidados:
+Verificar se o backup está sendo gerado
+Monitorar erros
+Garantir espaço em disco
+Proteger os arquivos

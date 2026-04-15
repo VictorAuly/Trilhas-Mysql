@@ -1,0 +1,108 @@
+Clientes
+CREATE TABLE clientes (
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(100),
+    telefone VARCHAR(20)
+);
+Produtos
+CREATE TABLE produtos (
+    id_produto INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100),
+    preco DECIMAL(10,2),
+    estoque INT
+);
+Pedidos
+CREATE TABLE pedidos (
+    id_pedido INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT,
+    data_pedido DATE,
+    FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
+);
+Pedido_produto (N:N)
+CREATE TABLE pedido_produto (
+    id_pedido INT,
+    id_produto INT,
+    quantidade INT,
+    PRIMARY KEY (id_pedido, id_produto),
+    FOREIGN KEY (id_pedido) REFERENCES pedidos(id_pedido),
+    FOREIGN KEY (id_produto) REFERENCES produtos(id_produto)
+);
+Integridade Referencial
+
+Use boas práticas:
+
+FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
+ON DELETE CASCADE
+ON UPDATE CASCADE;
+
+Isso garante:
+Se cliente for excluído os pedidos também serão excluidos
+Evita dados “órfãos”
+
+Consultas (JOIN + Subconsulta):
+
+JOIN (listar pedidos completos)
+SELECT c.nome, p.data_pedido, pr.nome AS produto, pp.quantidade
+FROM pedidos p
+JOIN clientes c ON p.id_cliente = c.id_cliente
+JOIN pedido_produto pp ON p.id_pedido = pp.id_pedido
+JOIN produtos pr ON pp.id_produto = pr.id_produto;
+
+Produtos mais vendidos
+SELECT pr.nome, SUM(pp.quantidade) AS total_vendido
+FROM pedido_produto pp
+JOIN produtos pr ON pp.id_produto = pr.id_produto
+GROUP BY pr.nome
+ORDER BY total_vendido DESC;
+
+Stored Procedure (OBRIGATÓRIO)
+Registrar pedido + atualizar estoque
+DELIMITER $$
+
+CREATE PROCEDURE novo_pedido (
+    IN p_id_cliente INT,
+    IN p_id_produto INT,
+    IN p_quantidade INT
+)
+BEGIN
+    DECLARE v_estoque INT;
+
+    START TRANSACTION;
+
+    -- verifica estoque
+    SELECT estoque INTO v_estoque
+    FROM produtos
+    WHERE id_produto = p_id_produto;
+
+    IF v_estoque >= p_quantidade THEN
+
+        INSERT INTO pedidos (id_cliente, data_pedido)
+        VALUES (p_id_cliente, NOW());
+
+        SET @ultimo_pedido = LAST_INSERT_ID();
+
+        INSERT INTO pedido_produto
+        VALUES (@ultimo_pedido, p_id_produto, p_quantidade);
+
+        UPDATE produtos
+        SET estoque = estoque - p_quantidade
+        WHERE id_produto = p_id_produto;
+
+    ELSE
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Estoque insuficiente';
+    END IF;
+
+    COMMIT;
+END$$
+
+DELIMITER ;
+
+Otimização
+Criar índices
+CREATE INDEX idx_cliente ON pedidos(id_cliente);
+CREATE INDEX idx_produto ON pedido_produto(id_produto);
+
+Usar EXPLAIN
+EXPLAIN SELECT * FROM pedidos;

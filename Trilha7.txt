@@ -1,0 +1,186 @@
+Criação de Usuários:
+
+Crie dois usuários no MySQL:
+Um usuário chamado usuario_local com acesso apenas local
+(localhost).
+Um usuário chamado usuario_remoto com acesso remoto (%).
+
+CREATE USER 'usuario_local'@'localhost' IDENTIFIED BY 'Senha@123';
+CREATE USER 'usuario_remoto'@'%' IDENTIFIED BY 'Senha@123';
+
+Alteração de Usuários:
+Modifique a senha do usuário usuario_local para uma senha forte, seguindo as
+práticas recomendadas.
+
+ALTER USER 'usuario_local'@'localhost' IDENTIFIED BY 'SenhaForte@2026!';
+
+Exclusão de Usuários:
+Exclua o usuário usuario_remoto do banco de dados.
+
+DROP USER 'usuario_remoto'@'%';
+
+Concessão de Permissões:
+Conceda permissão de leitura (SELECT) na tabela clientes para o usuário
+usuario_local.
+Conceda todas as permissões em um banco de dados chamado loja para o
+usuário admin_user.
+
+-- Permissão de leitura na tabela clientes
+GRANT SELECT ON banco.clientes TO 'usuario_local'@'localhost';
+
+-- Todas permissões no banco loja
+GRANT ALL PRIVILEGES ON loja.* TO 'admin_user'@'%';
+
+Revogação de Permissões:
+Revogue a permissão de leitura (SELECT) na tabela clientes do usuário
+usuario_local.
+
+REVOKE SELECT ON banco.clientes FROM 'usuario_local'@'localhost';
+
+Configuração de Permissões por Host:
+Crie um usuário chamado usuario_servidor com permissão de acessar o banco
+de dados apenas do servidor local.
+
+CREATE USER 'usuario_servidor'@'localhost' IDENTIFIED BY 'Senha@123';
+
+Princípio do Menor Privilégio:
+Configure um usuário chamado relatorio_user que tenha acesso somente à
+tabela relatorios com permissões de leitura (SELECT).
+
+CREATE USER 'relatorio_user'@'localhost' IDENTIFIED BY 'Senha@123';
+
+GRANT SELECT ON banco.relatorios TO 'relatorio_user'@'localhost';
+
+Auditoria de Usuários:
+Liste todos os usuários criados no banco de dados e suas permissões utilizando os
+comandos adequados.
+
+-- Listar usuários
+SELECT user, host FROM mysql.user;
+
+-- Ver permissões de um usuário
+SHOW GRANTS FOR 'usuario_local'@'localhost';
+
+Políticas de Senhas:
+Ative a política de senhas fortes no MySQL e aplique-a ao usuário usuario_local.
+
+-- Ativar política de senha forte
+SET GLOBAL validate_password.policy = STRONG;
+SET GLOBAL validate_password.length = 8;
+
+Configuração em Ambientes de Produção:
+Configure dois usuários em um banco de dados de produção:
+Um usuário com permissões apenas de leitura (SELECT).
+Um usuário com permissões completas para inserção e alteração (INSERT,
+UPDATE e DELETE).
+
+-- Usuário somente leitura
+CREATE USER 'leitura_user'@'%' IDENTIFIED BY 'Senha@123';
+GRANT SELECT ON producao.* TO 'leitura_user'@'%';
+
+-- Usuário com INSERT, UPDATE, DELETE
+CREATE USER 'escrita_user'@'%' IDENTIFIED BY 'Senha@123';
+GRANT INSERT, UPDATE, DELETE ON producao.* TO 'escrita_user'@'%';
+
+-----------------------------------------//------------------------------------
+
+Questões Teóricas
+
+Explique a diferença entre os comandos GRANT e REVOKE no MySQL.
+Dê exemplos de situações em que cada comando seria usado.
+
+GRANT: concede permissões ao usuário
+REVOKE: remove permissões
+
+Exemplos:
+GRANT: dar acesso de leitura a uma tabela
+REVOKE: retirar esse acesso quando não for mais necessário
+
+O que é o princípio do menor privilégio? Por que ele é importante em sistemas de
+banco de dados?
+
+É dar ao usuário somente o acesso necessário para sua função.
+
+Importância:
+aumenta a segurança
+evita erros e danos no banco
+
+Qual é a importância de usar senhas fortes em bancos de dados? Cite as
+características de uma senha segura.
+
+Protegem o banco contra invasões.
+
+Características:
+pelo menos 8 caracteres
+letras maiúsculas e minúsculas
+números
+símbolos
+
+Por que é recomendável evitar o uso de usuários compartilhados em bancos de
+dados?
+
+não dá pra saber quem fez alterações
+dificulta auditoria
+aumenta risco de uso indevido
+
+Quais são os riscos de conceder permissões desnecessárias a um usuário?
+Explique como evitar esses riscos.
+
+exclusão ou alteração indevida de dados
+vazamento de informações
+
+Como evitar:
+aplicar menor privilégio
+revisar permissões regularmente
+
+Explique como a restrição de acesso por host pode aumentar a segurança do banco
+de dados.
+
+Permite limitar de onde o usuário pode acessar (ex: só localhost).
+
+Vantagem:
+bloqueia acessos externos não autorizados
+
+Descreva as permissões comuns em MySQL (SELECT, INSERT, UPDATE, DELETE)
+e dê exemplos de suas aplicações.
+
+SELECT: ler dados
+INSERT: inserir dados
+UPDATE: alterar dados
+DELETE: excluir dados
+
+Exemplo:
+SELECT: relatórios
+INSERT: cadastro de usuários
+UPDATE: atualizar dados
+DELETE: remover registros
+
+O que é uma auditoria de usuários e permissões? Por que é importante realizá-la
+regularmente em um banco de dados?
+
+É a verificação de usuários e suas permissões.
+
+Importância:
+identificar acessos indevidos
+manter segurança
+
+Quais práticas devem ser seguidas ao conceder permissões em um ambiente
+multiusuário?
+
+aplicar menor privilégio
+separar usuários por função
+não compartilhar contas
+usar senhas fortes
+revisar permissões com frequência
+
+Considere um ambiente de produção onde há uma equipe de desenvolvedores e
+uma equipe de administradores. Como você configura os usuários e permissões
+para garantir segurança e eficiência?
+
+Desenvolvedores:
+SELECT, INSERT, UPDATE (limitado)
+Administradores:
+acesso total (ALL PRIVILEGES)
+
+Objetivo:
+garantir segurança sem atrapalhar o trabalho

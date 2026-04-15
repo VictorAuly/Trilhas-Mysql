@@ -1,0 +1,201 @@
+Questões Práticas
+
+1. Criação de Índices:
+Crie um índice básico na coluna nome da tabela clientes e explique como esse
+índice pode melhorar a performance em uma consulta SELECT.
+
+CREATE INDEX idx_nome ON clientes(nome);
+Esse índice permite que o banco encontre registros pelo nome mais rápido, evitando varrer toda a tabela (full table scan).
+
+2. Índice Único:
+Crie um índice único na coluna email da tabela clientes para garantir que não
+existam emails duplicados. Explique a importância desse índice para a integridade
+dos dados.
+
+CREATE UNIQUE INDEX idx_email_unique ON clientes(email);
+Garante que não existam emails duplicados, mantendo a integridade dos dados e evitando inconsistências.
+
+3. Índices Compostos:
+Crie um índice composto nas colunas nome e cidade da tabela clientes. Em
+seguida, explique como esse índice pode otimizar uma consulta que filtra clientes
+por nome e cidade simultaneamente.
+
+CREATE INDEX idx_nome_cidade ON clientes(nome, cidade);
+otimiza consultas como 
+SELECT * FROM clientes WHERE nome = 'João' AND cidade = 'SP';
+O banco usa um único índice para filtrar pelas duas colunas.
+
+4. Análise de Performance com EXPLAIN:
+Execute o comando EXPLAIN em uma consulta que utiliza um JOIN entre as tabelas
+clientes e pedidos. Interprete os seguintes campos da saída: type, key, rows
+e Extra.
+
+EXPLAIN SELECT * 
+FROM clientes c
+JOIN pedidos p ON c.id_cliente = p.id_cliente;
+type: tipo de acesso (ex: ALL = ruim, ref/index = melhor)
+key: índice usado na consulta
+rows: número estimado de linhas analisadas
+Extra: info adicional (ex: "Using where", "Using index")
+
+5. Uso de Índices em JOINs:
+Crie um índice na coluna id_cliente da tabela pedidos e demonstre como ele
+melhora a performance de uma consulta que realiza um JOIN entre clientes e
+pedidos.
+
+CREATE INDEX idx_id_cliente ON pedidos(id_cliente);
+Evita busca completa na tabela pedidos
+
+6. Evitar Full Table Scans:
+Crie um índice na coluna nome da tabela clientes e compare o plano de execução
+de uma consulta SELECT com e sem índice.
+
+Sem índice:
+SELECT * FROM clientes WHERE nome = 'João';
+varre a tabela toda.
+
+Com índice:
+CREATE INDEX idx_nome ON clientes(nome);
+usa busca rápida pelo índice
+
+7. Limitação de Registros com LIMIT:
+Execute uma consulta que retorne apenas os 5 primeiros clientes da tabela
+clientes, ordenados por nome. Explique como o uso de LIMIT pode melhorar a
+performance.
+
+SELECT * FROM clientes ORDER BY nome LIMIT 5;
+Retorna só 5 registros → menos processamento e mais rapidez.
+
+8. Evitar Operações em Colunas:
+Otimize uma consulta que filtra clientes usando UPPER(nome) para evitar
+operações que impeçam o uso de índices. Explique a mudança feita.
+
+Ruim:
+SELECT * FROM clientes WHERE UPPER(nome) = 'JOÃO';
+
+Melhor:
+SELECT * FROM clientes WHERE nome = 'João';
+
+Explicação:
+Funções como UPPER() impedem o uso do índice.
+
+9. Criação de Índices Apropriados:
+Crie índices nas colunas categoria e preco da tabela produtos. Explique como
+esses índices podem melhorar consultas que envolvem filtros nessas colunas.
+
+CREATE INDEX idx_categoria ON produtos(categoria);
+CREATE INDEX idx_preco ON produtos(preco);
+
+Melhora consultas como:
+SELECT * FROM produtos WHERE categoria = 'Eletrônicos' AND preco < 1000;
+
+10. Identificação de Gargalos com EXPLAIN:
+Analise uma consulta complexa utilizando EXPLAIN, identifique possíveis gargalos
+no desempenho e proponha melhorias usando índices ou reestruturação da
+consulta.
+
+EXPLAIN SELECT * 
+FROM pedidos p
+JOIN clientes c ON p.id_cliente = c.id_cliente
+WHERE c.nome = 'João';
+
+Possíveis problemas:
+
+type = ALL varredura completa
+rows alto baixa eficiência
+
+Melhorias:
+
+Criar índices:
+CREATE INDEX idx_nome ON clientes(nome);
+CREATE INDEX idx_id_cliente ON pedidos(id_cliente);
+Selecionar só colunas necessárias:
+SELECT c.nome, p.id_pedido ...
+
+------------------------------------------//--------------------------------------------------
+Questões Teóricas
+
+1. Conceito de Índices:
+Explique o que são índices em SQL e por que eles são importantes para a
+performance de consultas em tabelas grandes.
+
+Índices são estruturas que permitem ao banco localizar dados rapidamente, sem precisar ler toda a tabela.
+São importantes porque aumentam muito a performance em tabelas grandes.
+
+2. Tipos de Índices:
+Diferencie entre um índice básico (CREATE INDEX) e um índice único (CREATE
+UNIQUE INDEX). Dê exemplos de aplicações práticas para cada tipo.
+
+CREATE INDEX: permite valores repetidos.
+Ex: busca por nome.
+CREATE UNIQUE INDEX: não permite valores duplicados.
+Ex: email ou CPF.
+
+3. Índices Compostos:
+Explique o que é um índice composto e em quais situações ele é mais útil.
+
+Índice com mais de uma coluna.
+É útil quando a consulta filtra por várias colunas ao mesmo tempo.
+Ex: nome + cidade.
+
+4. Impacto dos Índices em Operações DML:
+Discuta como índices podem afetar o desempenho de operações como INSERT,
+UPDATE e DELETE.
+
+Melhoram SELECT
+Pioram escrita (INSERT, UPDATE, DELETE), pois o índice também precisa ser atualizado.
+
+5. EXPLAIN em Consultas SQL:
+Qual é o objetivo do comando EXPLAIN no MySQL? Quais informações ele fornece
+para ajudar na otimização de consultas?
+
+Serve para analisar como o banco executa uma consulta.
+Mostra:
+
+tipo de acesso (ALL, index, ref)
+índice usado
+quantidade de linhas
+informações extras (uso de where, etc.)
+
+6. Full Table Scan:
+O que é um Full Table Scan e por que ele pode ser prejudicial ao desempenho?
+Como evitá-lo?
+
+É quando o banco lê toda a tabela.
+É ruim porque é lento em tabelas grandes.
+Como evitar: usar índices nas colunas filtradas.
+
+7. Limitação de Registros em Consultas:
+Por que o uso do comando LIMIT pode melhorar a performance de uma consulta?
+Cite um exemplo prático.
+
+Limita a quantidade de resultados retornados.
+Melhora performance pois processa menos dados.
+
+SELECT * FROM clientes LIMIT 5;
+
+8. Índices e JOINs:
+Explique como os índices podem melhorar a performance de consultas que utilizam
+JOINs.
+
+Índices nas colunas de ligação (chaves) fazem o JOIN ser mais rápido, evitando varredura completa nas tabelas.
+
+9. Boas Práticas em Consultas SQL:
+Liste e explique três boas práticas para escrever consultas SQL eficientes.
+
+Usar índices nas colunas filtradas e de JOIN
+Evitar SELECT * (buscar só o necessário)
+Evitar funções em colunas (ex: UPPER(nome))
+
+10. Funções de Agregação e Performance:
+Como o uso de funções de agregação (COUNT, SUM, AVG) pode impactar a
+performance de uma consulta? O que pode ser feito para otimizar consultas que
+utilizam essas funções?
+
+Podem ser lentas em tabelas grandes, pois percorrem muitos dados.
+
+Otimização:
+
+usar índices
+filtrar com WHERE antes
+usar tabelas resumidas quando possível
